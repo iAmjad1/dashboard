@@ -1,735 +1,449 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>لوحة تحكم عصرية</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
-    <style>
-        :root {
-            --primary: #696cff;
-            --secondary: #8592a3;
-            --success: #71dd37;
-            --info: #03c3ec;
-            --warning: #ffab00;
-            --danger: #ff3e1d;
-            --dark: #233446;
-            --light: #f5f5f9;
-            --accent: #FDB777;
-            --sidebar-width: 70px;
-            --expanded-sidebar: 220px;
-        }
-        
-        * {
-            font-family: 'Cairo', sans-serif;
-        }
-        
-        body {
-            background-color: #f8f9fa;
-            color: #4a4a4a;
-            direction: rtl;
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-        
-        .dashboard-container {
-            display: flex;
-            min-height: 100vh;
-        }
-        
-        /* Collapsible Sidebar - Fixed */
-        .sidebar {
-            width: var(--sidebar-width);
-            background-color: #f8f9fa;
-            position: fixed;
-            height: 100vh;
-            overflow-y: auto;
-            transition: all 0.3s;
-            z-index: 1000;
-            box-shadow: 3px 0 15px rgba(0, 0, 0, 0.05);
-            border-right: 1px solid #e9ecef;
-            padding: 0;
-        }
-        
-        .sidebar:hover {
-            width: var(--expanded-sidebar);
-        }
-        
-        .sidebar-header {
-            padding: 1.5rem 0.5rem 0.5rem;
-            border-bottom: 1px solid #e9ecef;
-            height: 70px;
-            overflow: hidden;
-            white-space: nowrap;
-            text-align: center;
-        }
-        
-        .sidebar .nav {
-            padding: 0.5rem;
-        }
-        
-        .sidebar .nav-link {
-            color: var(--dark);
-            padding: 0.75rem 0.5rem;
-            border-radius: 8px;
-            transition: all 0.2s;
-            font-weight: 500;
-            margin: 0.25rem 0;
-            white-space: nowrap;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            text-align: center;
-        }
-        
-        .sidebar:hover .nav-link {
-            justify-content: flex-start;
-            padding: 0.75rem 1rem;
-        }
-        
-        .sidebar .nav-link:hover, 
-        .sidebar .nav-link.active {
-            color: var(--dark);
-            background: var(--accent);
-        }
-        
-        .sidebar .nav-link i {
-            font-size: 1.5rem;
-            min-width: 30px;
-            display: flex;
-            justify-content: center;
-        }
-        
-        .sidebar .nav-link span {
-            opacity: 0;
-            transition: opacity 0.3s;
-            display: none;
-        }
-        
-        .sidebar:hover .nav-link span {
-            opacity: 1;
-            display: inline-block;
-        }
-        
-        /* Main Content */
-        .main-content {
-            flex: 1;
-            margin-right: var(--sidebar-width);
-            padding: 1.5rem;
-            transition: all 0.3s;
-        }
-        
-        .sidebar:hover ~ .main-content {
-            margin-right: var(--expanded-sidebar);
-        }
-        
-        /* Top Navbar */
-        .top-navbar {
-            background: white;
-            border-radius: 10px;
-            padding: 1rem 1.5rem;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-        }
-        
-        /* Stats Cards - Compact Design */
-        .stats-card {
-            background: white;
-            border-radius: 10px;
-            padding: 0.8rem;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-            transition: all 0.3s;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .stats-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
-        }
-        
-        .stats-card .icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 8px;
-            font-size: 1.3rem;
-        }
-        
-        .stats-card h3 {
-            font-size: 1.6rem;
-            font-weight: 700;
-            margin: 0.1rem 0;
-        }
-        
-        .stats-card p {
-            color: var(--secondary);
-            margin: 0;
-            font-size: 0.9rem;
-            font-weight: 600;
-        }
-        
-        .stats-card .trend {
-            display: flex;
-            align-items: center;
-            margin-top: 5px;
-            font-size: 0.8rem;
-            font-weight: 600;
-        }
-        
-        .stats-card .trend.up {
-            color: var(--success);
-        }
-        
-        .stats-card .trend.down {
-            color: var(--danger);
-        }
-        
-        /* Chart Containers - Taller */
-        .chart-container {
-            background: white;
-            border-radius: 10px;
-            padding: 1.2rem;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-            transition: transform 0.3s ease;
-            position: relative;
-            overflow: hidden;
-            height: 100%;
-        }
-        
-        .chart-container:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
-        }
-        
-        .chart-container h3 {
-            border-bottom: 2px solid var(--accent);
-            padding-bottom: 0.7rem;
-            margin-bottom: 1.2rem;
-            color: var(--dark);
-            font-weight: 700;
-            font-size: 1.1rem;
-        }
-        
-        .chart-wrapper {
-            height: 340px;
-            position: relative;
-        }
-        
-        /* Sunburst Chart Container */
-        #sunburst {
-            width: 100%;
-            height: 100%;
-            min-height: 320px;
-        }
-        
-        /* Responsive */
-        @media (max-width: 768px) {
-            .stats-card {
-                margin-bottom: 1rem;
-            }
-            
-            .chart-wrapper {
-                height: 280px;
-            }
-        }
-        
-        /* Charts Container with Drag Bar */
-        .charts-container {
-            display: flex;
-            width: 100%;
-            height: 100%;
-            gap: 0;
-        }
-        
-        .chart-item {
-            flex: 1;
-            min-width: 200px;
-            overflow: hidden;
-        }
-        
-        .drag-bar {
-            flex: 0 0 8px;
-            background-color: #f0f2f5;
-            cursor: col-resize;
-            position: relative;
-            transition: background-color 0.2s;
-            z-index: 10;
-        }
-        
-        .drag-bar:hover {
-            background-color: #e2e6ea;
-        }
-        
-        .drag-bar::after {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            height: 30px;
-            width: 2px;
-            background-color: #cbd3da;
-            border-radius: 1px;
-        }
-        
-        .drag-bar:hover::after {
-            background-color: var(--primary);
-        }
-        
-        /* Chart resizing indicator */
-        .resize-indicator {
-            position: absolute;
-            top: 50%;
-            transform: translateY(-50%);
-            left: -8px;
-            background-color: var(--primary);
-            color: white;
-            font-size: 0.7rem;
-            padding: 2px 6px;
-            border-radius: 3px;
-            opacity: 0;
-            transition: opacity 0.3s;
-            pointer-events: none;
-            white-space: nowrap;
-        }
-        
-        .drag-bar:hover .resize-indicator {
-            opacity: 1;
-        }
-    </style>
-</head>
-<body>
-    <div class="dashboard-container">
-        <!-- Collapsible Sidebar - Fixed -->
-        <div class="sidebar">
-            <div class="sidebar-header">
-                <i class="bi bi-speedometer2" style="font-size: 1.8rem;"></i>
-            </div>
-            
-            <ul class="nav flex-column">
-                <li class="nav-item">
-                    <a class="nav-link active" href="#">
-                        <i class="bi bi-speedometer2"></i> <span>نظرة عامة</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="#">
-                        <i class="bi bi-upc-scan"></i> <span>مسح الباركود</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="#">
-                        <i class="bi bi-bar-chart"></i> <span>الإحصائيات</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="#">
-                        <i class="bi bi-bug"></i> <span>التصحيح</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="#" onclick="google.script.run.resetSystem()">
-                        <i class="bi bi-arrow-repeat"></i> <span>إعادة الضبط</span>
-                    </a>
-                </li>
-            </ul>
-        </div>
-        
-        <!-- Main Content -->
-        <div class="main-content">
-            <!-- Top Navbar -->
-            <nav class="top-navbar">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h4 class="d-inline-block mb-0" style="font-size:1.2rem;">نظام مطابقة الباركود</h4>
-                    </div>
-                    <div class="d-flex align-items-center">
-                        <button class="btn btn-sm btn-primary me-2" id="refreshBtn">
-                            <i class="bi bi-arrow-repeat"></i> تحديث
-                        </button>
-                        <button class="btn btn-sm btn-secondary" id="debugBtn">
-                            <i class="bi bi-bug"></i> تصحيح
-                        </button>
-                    </div>
-                </div>
-            </nav>
-            
-            <!-- Stats Cards -->
-            <div class="row g-3">
-                <!-- Card 1: Number of Sheets -->
-                <div class="col-md-3 col-sm-6">
-                    <div class="stats-card">
-                        <div class="icon" style="background-color: rgba(105, 108, 255, 0.1); color: var(--primary);">
-                            <i class="bi bi-files"></i>
-                        </div>
-                        <h3 id="sheet-count">0</h3>
-                        <p>عدد الأوراق</p>
-                    </div>
-                </div>
-                
-                <!-- Card 2: Total Records -->
-                <div class="col-md-3 col-sm-6">
-                    <div class="stats-card">
-                        <div class="icon" style="background-color: rgba(113, 221, 55, 0.1); color: var(--success);">
-                            <i class="bi bi-list-check"></i>
-                        </div>
-                        <h3 id="record-count">0</h3>
-                        <p>إجمالي السجلات</p>
-                    </div>
-                </div>
-                
-                <!-- Card 3: Unique Names -->
-                <div class="col-md-3 col-sm-6">
-                    <div class="stats-card">
-                        <div class="icon" style="background-color: rgba(3, 195, 236, 0.1); color: var(--info);">
-                            <i class="bi bi-people"></i>
-                        </div>
-                        <h3 id="unique-names">0</h3>
-                        <p>أسماء فريدة</p>
-                    </div>
-                </div>
-                
-                <!-- Card 4: Matched Records (×3) -->
-                <div class="col-md-3 col-sm-6">
-                    <div class="stats-card">
-                        <div class="icon" style="background-color: rgba(255, 171, 0, 0.1); color: var(--warning);">
-                            <i class="bi bi-check-circle"></i>
-                        </div>
-                        <h3 id="matched-records">0</h3>
-                        <p>سجلات متطابقة</p>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Charts Section with Drag Bar -->
-            <div class="charts-container" id="chartsContainer">
-                <div class="chart-item">
-                    <div class="chart-container">
-                        <h3><i class="bi bi-pie-chart me-2"></i> الحوكمة الإقليمية في العراق</h3>
-                        <div class="chart-wrapper">
-                            <div id="sunburst"></div>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="drag-bar" id="dragBar">
-                    <div class="resize-indicator">اسحب للتعديل</div>
-                </div>
-                
-                <div class="chart-item">
-                    <div class="chart-container">
-                        <h3><i class="bi bi-clipboard-data me-2"></i> تحليل الأداء الشامل</h3>
-                        <div class="chart-wrapper">
-                            <canvas id="performanceChart"></canvas>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Debug Section -->
-            <div class="status-container" id="debugContainer" style="display: none;">
-                <div class="debug-title">
-                    <h5><i class="bi bi-bug me-2"></i> معلومات التصحيح</h5>
-                    <button class="btn btn-sm btn-outline-secondary" id="hideDebugBtn">
-                        <i class="bi bi-x"></i> إخفاء
-                    </button>
-                </div>
-                <div class="debug-section" id="debugOutput">
-                    جاري تحميل معلومات التصحيح...
-                </div>
-            </div>
-            
-            <!-- Status Message -->
-            <div class="alert alert-info mt-4">
-                <i class="bi bi-info-circle me-2"></i>
-                <span id="statusText">جاري تحميل البيانات من جداول البيانات...</span>
-            </div>
-        </div>
-    </div>
+// Configuration
+const CONFIG = {
+  EXCLUDED_SHEETS: ["Scan", "SheetMapping", "Config", "ScanCache", "SearchLog", "Suspended", "Abandoned", "debug", "DashboardData"],
+  SCAN_SPREADSHEET_ID: "1dKN45qjr8fm7XqEW8YT6e5wSRpdp53C2EeqTLSZnP2I",
+  SCAN_SHEETS: ["Sheet1", "Sheet2", "Sheet3", "Sheet4"],
+  START_ROW: 5,
+  BARCODE_COLUMN: 7, // Column G
+  NAME_COLUMN: 15 // Column O
+};
+
+// Persistent storage for sheet mapping and last processed rows
+const SCRIPT_PROPS = PropertiesService.getScriptProperties();
+
+// Debug logging function
+function logDebug(message) {
+  const debugSheet = getOrCreateSheet("Debug");
+  const timestamp = new Date();
+  debugSheet.appendRow([timestamp, message]);
+}
+
+// Initialize and cache sheet mapping
+function getSheetMapping() {
+  const cachedMapping = SCRIPT_PROPS.getProperty("sheetMapping");
+  if (cachedMapping) return JSON.parse(cachedMapping);
+  
+  logDebug("Generating new sheet mapping");
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheets = ss.getSheets();
+  const mapping = {};
+  let prefix = 1;
+  
+  sheets.forEach(sheet => {
+    const sheetName = sheet.getName();
+    if (CONFIG.EXCLUDED_SHEETS.includes(sheetName)) return;
     
-    <script>
-        // Global variables
-        let sunburstChart, performanceChart;
+    mapping[prefix] = sheetName;
+    prefix++;
+  });
+  
+  SCRIPT_PROPS.setProperty("sheetMapping", JSON.stringify(mapping));
+  return mapping;
+}
+
+// Get last processed row for a scan sheet
+function getLastProcessedRow(sheetName) {
+  const key = `lastRow_${sheetName}`;
+  const value = SCRIPT_PROPS.getProperty(key) || "0";
+  return parseInt(value);
+}
+
+// Set last processed row for a scan sheet
+function setLastProcessedRow(sheetName, row) {
+  const key = `lastRow_${sheetName}`;
+  SCRIPT_PROPS.setProperty(key, row.toString());
+}
+
+// Process barcode scans incrementally
+function processScans() {
+  try {
+    logDebug("===== STARTING SCAN PROCESSING =====");
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheetMapping = getSheetMapping();
+    logDebug(`Using sheet mapping: ${JSON.stringify(sheetMapping)}`);
+    
+    const scanSS = SpreadsheetApp.openById(CONFIG.SCAN_SPREADSHEET_ID);
+    logDebug(`Accessed Scans spreadsheet: ${CONFIG.SCAN_SPREADSHEET_ID}`);
+    
+    // Process each scan sheet incrementally
+    CONFIG.SCAN_SHEETS.forEach(sheetName => {
+      try {
+        logDebug(`Processing scan sheet: ${sheetName}`);
+        const scanSheet = scanSS.getSheetByName(sheetName);
+        if (!scanSheet) {
+          logDebug(`Scan sheet not found: ${sheetName}`);
+          return;
+        }
         
-        // Initialize Dashboard
-        document.addEventListener('DOMContentLoaded', function() {
-            // Initialize charts
-            initCharts();
+        const lastRow = scanSheet.getLastRow();
+        if (lastRow < 1) {
+          logDebug(`No data in ${sheetName}`);
+          return;
+        }
+        
+        // Get last processed row
+        const lastProcessedRow = getLastProcessedRow(sheetName);
+        const startRow = lastProcessedRow + 1;
+        
+        if (startRow > lastRow) {
+          logDebug(`No new scans in ${sheetName}`);
+          return;
+        }
+        
+        // Process only new rows
+        const scans = scanSheet.getRange(startRow, 1, lastRow - lastProcessedRow, 1).getValues().flat();
+        logDebug(`Found ${scans.length} new scans in ${sheetName}`);
+        
+        scans.forEach((barcode, index) => {
+          try {
+            if (!barcode) return;
             
-            // Initialize drag functionality
-            initDragResize();
+            // Extract prefix from barcode
+            const prefixMatch = barcode.toString().match(/^(\d+)-/);
+            if (!prefixMatch) {
+              logDebug(`Invalid barcode format: ${barcode} in ${sheetName}`);
+              return;
+            }
             
-            // Load data immediately
-            loadData();
+            const prefix = prefixMatch[1];
+            const targetSheetName = sheetMapping[prefix];
+            if (!targetSheetName) {
+              logDebug(`No sheet mapping for prefix ${prefix} (barcode: ${barcode})`);
+              return;
+            }
             
-            // Setup buttons
-            document.getElementById('refreshBtn').addEventListener('click', loadData);
-            document.getElementById('debugBtn').addEventListener('click', toggleDebug);
-            document.getElementById('hideDebugBtn').addEventListener('click', toggleDebug);
+            logDebug(`Barcode ${barcode} mapped to ${targetSheetName}`);
+            const targetSheet = ss.getSheetByName(targetSheetName);
+            if (!targetSheet) {
+              logDebug(`Target sheet not found: ${targetSheetName}`);
+              return;
+            }
+            
+            // Search for barcode in column G
+            const barcodeData = targetSheet.getRange(
+              CONFIG.START_ROW, 
+              CONFIG.BARCODE_COLUMN, 
+              targetSheet.getLastRow() - CONFIG.START_ROW + 1, 
+              1
+            ).getValues().flat();
+            
+            const matchIndex = barcodeData.findIndex(val => val.toString().trim() === barcode.toString().trim());
+            
+            if (matchIndex !== -1) {
+              // Found a match
+              const matchedRow = matchIndex + CONFIG.START_ROW;
+              logDebug(`Match found for ${barcode} in ${targetSheetName} at row ${matchedRow}`);
+              
+              // Highlight the match
+              targetSheet.getRange(`A${matchedRow}`).setBackground('#00FF00');
+              
+              // Record the match
+              recordMatch(targetSheetName, barcode);
+            } else {
+              logDebug(`No match found for ${barcode} in ${targetSheetName}`);
+            }
+          } catch (e) {
+            logDebug(`Error processing barcode ${barcode}: ${e}`);
+          }
         });
         
-        // Initialize charts with empty data
-        function initCharts() {
-            // Sunburst Chart
-            const sunburstDom = document.getElementById('sunburst');
-            sunburstChart = echarts.init(sunburstDom);
-            
-            // Set initial option
-            sunburstChart.setOption({
-                title: {
-                    text: 'جار التحميل...',
-                    left: 'center',
-                    top: 'center',
-                    textStyle: {
-                        fontSize: 16,
-                        fontWeight: 'bold',
-                        fontFamily: 'Cairo, sans-serif'
-                    }
-                }
-            });
-            
-            // Performance Chart
-            const performanceCtx = document.getElementById('performanceChart').getContext('2d');
-            performanceChart = new Chart(performanceCtx, {
-                type: 'bar',
-                data: {
-                    labels: ['جار التحميل'],
-                    datasets: [{
-                        label: 'المطابقات',
-                        data: [0],
-                        backgroundColor: 'rgba(105, 108, 255, 0.7)',
-                        borderColor: '#696cff',
-                        borderWidth: 2
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: { enabled: false }
-                    },
-                    scales: {
-                        y: { beginAtZero: true }
-                    }
-                }
-            });
+        // Update last processed row
+        setLastProcessedRow(sheetName, lastRow);
+        logDebug(`Updated last processed row for ${sheetName} to ${lastRow}`);
+      } catch (e) {
+        logDebug(`Error processing scan sheet ${sheetName}: ${e}`);
+      }
+    });
+    logDebug("===== SCAN PROCESSING COMPLETED =====");
+  } catch (e) {
+    logDebug(`CRITICAL ERROR in processScans: ${e}`);
+  }
+}
+
+// Record a match
+function recordMatch(sheetName, barcode) {
+  try {
+    const cacheSheet = getOrCreateSheet("ScanCache");
+    const timestamp = new Date();
+    
+    // Check for duplicates
+    const existingData = cacheSheet.getDataRange().getValues();
+    const isDuplicate = existingData.some(row => 
+      row[1] === sheetName && row[2].toString().trim() === barcode.toString().trim()
+    );
+    
+    if (!isDuplicate) {
+      cacheSheet.appendRow([timestamp, sheetName, barcode]);
+      logDebug(`Recorded new match: ${sheetName} - ${barcode}`);
+    } else {
+      logDebug(`Duplicate match skipped: ${sheetName} - ${barcode}`);
+    }
+  } catch (e) {
+    logDebug(`Error recording match: ${e}`);
+  }
+}
+
+// Get dashboard statistics
+function getDashboardStats() {
+  try {
+    logDebug("Getting dashboard stats");
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    
+    // 1. Count of non-excluded sheets
+    const allSheets = ss.getSheets();
+    const sheetCount = allSheets.filter(sheet => 
+      !CONFIG.EXCLUDED_SHEETS.includes(sheet.getName())
+    ).length;
+    
+    // 2. Count of records in all sheets
+    let recordCount = 0;
+    allSheets.forEach(sheet => {
+      if (!CONFIG.EXCLUDED_SHEETS.includes(sheet.getName())) {
+        const lastRow = sheet.getLastRow();
+        if (lastRow >= CONFIG.START_ROW) {
+          recordCount += (lastRow - CONFIG.START_ROW + 1);
         }
-        
-        // Load data from Google Apps Script
-        function loadData() {
-            // Show loading state
-            document.getElementById('statusText').textContent = "جاري تحديث البيانات...";
-            document.querySelectorAll('.stats-card h3').forEach(el => {
-                el.innerHTML = '<div class="spinner-container"><div class="spinner"></div></div>';
-            });
-            
-            // Call Google Apps Script function
-            google.script.run
-                .withSuccessHandler(updateDashboard)
-                .withFailureHandler(showError)
-                .getDashboardData();
+      }
+    });
+    
+    // 3. Count unique values in Column O
+    let uniqueNames = new Set();
+    allSheets.forEach(sheet => {
+      if (!CONFIG.EXCLUDED_SHEETS.includes(sheet.getName())) {
+        const lastRow = sheet.getLastRow();
+        if (lastRow >= CONFIG.START_ROW) {
+          const names = sheet.getRange(CONFIG.START_ROW, CONFIG.NAME_COLUMN, lastRow - CONFIG.START_ROW + 1, 1)
+            .getValues()
+            .flat()
+            .filter(name => name !== "");
+          
+          names.forEach(name => uniqueNames.add(name));
         }
-        
-        // Update dashboard with received data
-        function updateDashboard(data) {
-            // Update stats cards
-            document.getElementById('sheet-count').textContent = data.stats.sheetCount.toLocaleString();
-            document.getElementById('record-count').textContent = data.stats.recordCount.toLocaleString();
-            document.getElementById('unique-names').textContent = data.stats.uniqueNames.toLocaleString();
-            document.getElementById('matched-records').textContent = data.stats.matchedRecords.toLocaleString();
-            
-            // Update charts with REAL data
-            updateCharts(data.chartData);
-            
-            // Update status
-            const timestamp = new Date().toLocaleTimeString();
-            document.getElementById('statusText').textContent = 
-                `تم تحديث البيانات بنجاح في ${timestamp}`;
+      }
+    });
+    
+    // 4. Get matched records (from cache)
+    const cacheSheet = getOrCreateSheet("ScanCache");
+    const matchedRecords = cacheSheet.getLastRow() > 1 ? (cacheSheet.getLastRow() - 1) * 3 : 0;
+    
+    return {
+      sheetCount: sheetCount,
+      recordCount: recordCount,
+      uniqueNames: uniqueNames.size,
+      matchedRecords: matchedRecords
+    };
+  } catch (e) {
+    logDebug(`getDashboardStats error: ${e}`);
+    return {
+      sheetCount: 0,
+      recordCount: 0,
+      uniqueNames: 0,
+      matchedRecords: 0
+    };
+  }
+}
+
+// Get real chart data from matches
+function getChartData() {
+  try {
+    logDebug("Getting chart data");
+    const cacheSheet = getOrCreateSheet("ScanCache");
+    const sheetMapping = getSheetMapping();
+    
+    // Get matched counts per sheet
+    const matchedCounts = {};
+    Object.values(sheetMapping).forEach(sheetName => {
+      matchedCounts[sheetName] = 0;
+    });
+    
+    if (cacheSheet.getLastRow() > 1) {
+      const matchData = cacheSheet.getRange(2, 2, cacheSheet.getLastRow() - 1, 1).getValues().flat();
+      
+      matchData.forEach(sheetName => {
+        if (matchedCounts[sheetName] !== undefined) {
+          matchedCounts[sheetName]++;
         }
-        
-        // Update charts with data
-        function updateCharts(chartData) {
-            // Sunburst Chart
-            try {
-                sunburstChart.setOption({
-                    title: {
-                        text: 'الحوكمة الإقليمية في العراق',
-                        textAlign: 'center',
-                        left: 'center',
-                        top: 10,
-                        textStyle: {
-                            fontSize: 16,
-                            fontWeight: 'bold',
-                            fontFamily: 'Cairo, sans-serif'
-                        }
-                    },
-                    tooltip: {
-                        trigger: 'item',
-                        formatter: '{b}: {c}'
-                    },
-                    series: {
-                        type: 'sunburst',
-                        radius: [0, '90%'],
-                        sort: null,
-                        highlightPolicy: 'ancestor',
-                        label: {
-                            rotate: 'radial',
-                            fontSize: 12,
-                            fontFamily: 'Cairo, sans-serif'
-                        },
-                        levels: [
-                            {},
-                            {
-                                r0: '0%',
-                                r: '30%',
-                                label: {
-                                    rotate: 0,
-                                    fontSize: 14,
-                                    fontWeight: 'bold'
-                                }
-                            },
-                            {
-                                r0: '30%',
-                                r: '90%',
-                                label: {
-                                    rotate: 'tangential'
-                                }
-                            }
-                        ],
-                        data: chartData.sunburstData
-                    }
-                });
-            } catch (e) {
-                console.error('Sunburst chart error:', e);
-            }
-            
-            // Performance Chart
-            try {
-                performanceChart.data.labels = chartData.performanceData.labels;
-                performanceChart.data.datasets[0].data = chartData.performanceData.data;
-                performanceChart.update();
-            } catch (e) {
-                console.error('Performance chart error:', e);
-            }
-        }
-        
-        // Show error message
-        function showError(error) {
-            console.error('Error:', error);
-            document.getElementById('statusText').textContent = 
-                `خطأ في تحميل البيانات: ${error.message}`;
-            
-            // Reset to zeros on error
-            document.getElementById('sheet-count').textContent = "0";
-            document.getElementById('record-count').textContent = "0";
-            document.getElementById('unique-names').textContent = "0";
-            document.getElementById('matched-records').textContent = "0";
-        }
-        
-        // Initialize drag resize functionality
-        function initDragResize() {
-            const dragBar = document.getElementById('dragBar');
-            let isDragging = false;
-            let startX, startWidth1, startWidth2;
-            
-            dragBar.addEventListener('mousedown', function(e) {
-                isDragging = true;
-                startX = e.clientX;
-                
-                // Get initial widths of chart items
-                const chartItems = document.querySelectorAll('.chart-item');
-                startWidth1 = chartItems[0].offsetWidth;
-                startWidth2 = chartItems[1].offsetWidth;
-                
-                // Add active styling
-                dragBar.style.backgroundColor = '#dbe0e6';
-                document.body.style.cursor = 'col-resize';
-                document.body.style.userSelect = 'none';
-            });
-            
-            document.addEventListener('mousemove', function(e) {
-                if (!isDragging) return;
-                
-                // Calculate new widths
-                const dx = e.clientX - startX;
-                const chartItems = document.querySelectorAll('.chart-item');
-                
-                // Calculate new widths (ensure minimum width)
-                let newWidth1 = startWidth1 + dx;
-                let newWidth2 = startWidth2 - dx;
-                
-                // Minimum width constraint
-                if (newWidth1 < 200 || newWidth2 < 200) return;
-                
-                // Apply new widths
-                chartItems[0].style.flex = `0 0 ${newWidth1}px`;
-                chartItems[1].style.flex = `0 0 ${newWidth2}px`;
-                
-                // Resize charts
-                sunburstChart.resize();
-                performanceChart.resize();
-            });
-            
-            document.addEventListener('mouseup', function() {
-                if (!isDragging) return;
-                
-                isDragging = false;
-                dragBar.style.backgroundColor = '';
-                document.body.style.cursor = '';
-                document.body.style.userSelect = '';
-            });
-        }
-        
-        // Toggle debug panel
-        function toggleDebug() {
-            const debugContainer = document.getElementById('debugContainer');
-            if (debugContainer.style.display === 'none') {
-                debugContainer.style.display = 'block';
-                loadDebugInfo();
-            } else {
-                debugContainer.style.display = 'none';
-            }
-        }
-        
-        // Load debug information
-        function loadDebugInfo() {
-            google.script.run
-                .withSuccessHandler(displayDebugInfo)
-                .getOrCreateSheet('Debug');
-        }
-        
-        // Display debug information
-        function displayDebugInfo(sheet) {
-            const range = sheet.getDataRange();
-            const values = range.getValues();
-            
-            let debugHTML = '';
-            values.forEach((row, index) => {
-                if (index === 0) return; // Skip header
-                const [timestamp, message] = row;
-                const isError = message.includes('ERROR') || message.includes('Error');
-                
-                debugHTML += `<div class="${isError ? 'text-danger' : 'text-dark'}">`;
-                debugHTML += `<strong>${timestamp}</strong>: ${message}`;
-                debugHTML += `</div>`;
-            });
-            
-            document.getElementById('debugOutput').innerHTML = debugHTML || '<div>لا توجد سجلات تصحيح</div>';
-        }
-    </script>
-</body>
-</html>
+      });
+    }
+    
+    logDebug(`Matched counts: ${JSON.stringify(matchedCounts)}`);
+    
+    // Prepare sunburst data
+    const sunburstData = Object.entries(sheetMapping).map(([prefix, sheetName]) => {
+      const region = getRegionName(prefix);
+      return {
+        name: region,
+        value: matchedCounts[sheetName] || 0,
+        itemStyle: { color: getRegionColor(prefix) },
+        children: [
+          { name: sheetName, value: matchedCounts[sheetName] || 0 }
+        ]
+      };
+    });
+    
+    // Prepare performance analysis data
+    const performanceData = {
+      labels: Object.keys(matchedCounts),
+      data: Object.values(matchedCounts)
+    };
+    
+    return {
+      sunburstData: sunburstData,
+      performanceData: performanceData
+    };
+  } catch (e) {
+    logDebug(`getChartData error: ${e}`);
+    return {
+      sunburstData: [],
+      performanceData: { labels: [], data: [] }
+    };
+  }
+}
+
+// Helper functions for chart data
+function getRegionName(prefix) {
+  const regions = {
+    1: "الشمال",
+    2: "الجنوب",
+    3: "الوسط",
+    4: "المنطقة الرابعة"
+  };
+  return regions[prefix] || `Sheet ${prefix}`;
+}
+
+function getRegionColor(prefix) {
+  const colors = {
+    1: '#FF9F66',
+    2: '#66D9D9',
+    3: '#FFD966',
+    4: '#9A66D9'
+  };
+  return colors[prefix] || '#CCCCCC';
+}
+
+// Helper function to get or create sheet
+function getOrCreateSheet(sheetName) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(sheetName);
+  
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+    logDebug(`Created new sheet: ${sheetName}`);
+    
+    // Set headers for cache sheet
+    if (sheetName === "ScanCache") {
+      sheet.appendRow(["Timestamp", "Sheet", "Barcode"]);
+    }
+    if (sheetName === "Debug") {
+      sheet.appendRow(["Timestamp", "Message"]);
+    }
+  }
+  
+  return sheet;
+}
+
+// Create time trigger
+function createTimeTrigger() {
+  // Delete existing triggers
+  const triggers = ScriptApp.getProjectTriggers();
+  triggers.forEach(trigger => ScriptApp.deleteTrigger(trigger));
+  
+  // Create new trigger (runs every 1 minute)
+  ScriptApp.newTrigger('processScans')
+    .timeBased()
+    .everyMinutes(1)
+    .create();
+  
+  // Initialize last processed rows
+  CONFIG.SCAN_SHEETS.forEach(sheetName => {
+    setLastProcessedRow(sheetName, 0);
+  });
+  
+  logDebug("Trigger created successfully");
+  return "Trigger created! Scans will be processed every minute.";
+}
+
+// Reset all data
+function resetSystem() {
+  // Clear properties
+  SCRIPT_PROPS.deleteAllProperties();
+  
+  // Clear cache sheet
+  const cacheSheet = getOrCreateSheet("ScanCache");
+  cacheSheet.clearContents();
+  cacheSheet.appendRow(["Timestamp", "Sheet", "Barcode"]);
+  
+  // Clear debug sheet
+  const debugSheet = getOrCreateSheet("Debug");
+  debugSheet.clearContents();
+  debugSheet.appendRow(["Timestamp", "Message"]);
+  
+  // Initialize last processed rows
+  CONFIG.SCAN_SHEETS.forEach(sheetName => {
+    setLastProcessedRow(sheetName, 0);
+  });
+  
+  logDebug("System reset complete");
+  return "System has been reset to initial state.";
+}
+
+// Get all data for dashboard
+function getDashboardData() {
+  return {
+    stats: getDashboardStats(),
+    chartData: getChartData()
+  };
+}
+
+// Entry point for web app
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile('index')
+      .setTitle('لوحة تحكم الباركود')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+// Initialize debugging
+function initializeDebugging() {
+  const debugSheet = getOrCreateSheet("Debug");
+  debugSheet.appendRow([new Date(), "Debugging initialized"]);
+  return "Debugging initialized.";
+}
+function fullSetup() {
+  // Create required sheets
+  const requiredSheets = ["ScanCache", "Debug"];
+  requiredSheets.forEach(sheetName => {
+    getOrCreateSheet(sheetName);
+  });
+  
+  // Initialize debugging
+  initializeDebugging();
+  
+  // Create time trigger
+  createTimeTrigger();
+  
+  // Generate sheet mapping
+  getSheetMapping();
+  
+  return "Setup completed successfully!";
+}
+function resetSystem() {
+  // Clear properties
+  PropertiesService.getScriptProperties().deleteAllProperties();
+  
+  // Clear cache sheet
+  const cacheSheet = getOrCreateSheet("ScanCache");
+  cacheSheet.clearContents();
+  cacheSheet.appendRow(["Timestamp", "Sheet", "Barcode"]);
+  
+  // Clear debug sheet
+  const debugSheet = getOrCreateSheet("Debug");
+  debugSheet.clearContents();
+  debugSheet.appendRow(["Timestamp", "Message"]);
+  
+  // Initialize last processed rows
+  CONFIG.SCAN_SHEETS.forEach(sheetName => {
+    setLastProcessedRow(sheetName, 0);
+  });
+  
+  return "System has been reset to initial state.";
+}
